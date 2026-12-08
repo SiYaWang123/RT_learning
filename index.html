@@ -116,10 +116,12 @@ input.secret { -webkit-text-security: disc; }
 .login { justify-content: center; gap: 20px; padding: 32px 16px 40px; }
 .brand { text-align: center; }
 .brand-mark {
-  width: 84px; height: 84px; margin: 0 auto 14px; display: grid; place-items: center;
+  width: 100%; aspect-ratio: 3 / 1; margin: 0 0 14px; display: block; line-height: 0; overflow: hidden;
   border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-text);
 }
-.brand-mark .pix-art { width: 64px; height: 52px; }  /* 會呼吸的像素肺 */
+.brand-mark > .pix-art { width: 100%; height: 100%; }  /* 橫幅首圖：呼吸治療師推著呼吸器，管路接到躺在病床上的肺寶寶（會呼吸、眨眼），上方愛心會跳 */
+.pix-banner .blink { opacity: 0; animation: pix-blink 4s linear infinite; }
+.pix-banner .lung-blink { opacity: 0; animation: pix-blink 3.2s linear infinite; }
 .brand h1 { margin: 0; font-size: var(--fs-page); line-height: 1.35; letter-spacing: .01em; text-wrap: balance; }
 .brand p { margin: 8px 0 0; font-size: var(--fs-body); color: var(--muted); }
 .form { display: flex; flex-direction: column; gap: 6px; padding: 20px 16px; }
@@ -1597,6 +1599,61 @@ dialog[open]::backdrop { animation: fade-in .2s ease-out both; }
     svg.append(lid);
     return svg;
   }
+  // 登入頁的橫幅首圖（96×32 格）：左邊呼吸治療師和呼吸器，中間病床上的肺寶寶接著呼吸器管路，右邊點滴架、窗戶、盆栽
+  function bannerScene() {
+    const svg = svgEl('svg', { class: 'pix-art pix-banner', viewBox: '0 0 96 32', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true', style: '--pix-dur:1.2s' });
+    const g = svgEl('g', {});
+    const r = (x, y, w, ht, c, parent) => (parent || g).append(svgEl('rect', { x, y, width: w, height: ht, fill: c }));
+    const C = ROOM_C;
+    // 牆、地板、牆上小點
+    r(0, 0, 96, 32, C.wall);
+    [[3, 12], [20, 2], [30, 20], [44, 9], [72, 14], [90, 18], [14, 24], [62, 2], [80, 26]].forEach(q => r(q[0], q[1], 1, 1, C.dot));
+    r(0, 29, 96, 1, C.edge); r(0, 30, 96, 2, C.floor);
+    // 左上時鐘
+    r(2, 3, 5, 5, C.frame); r(3, 4, 3, 3, C.glass); r(4, 4, 1, 2, '#5b6b7f'); r(5, 5, 1, 1, '#5b6b7f');
+    // 右上窗戶
+    r(83, 3, 10, 8, C.frame); r(84, 4, 8, 6, C.glass); r(87, 4, 1, 6, C.frame); r(85, 7, 2, 1, C.cloud); r(86, 6, 1, 1, C.cloud); r(89, 6, 2, 1, C.cloud);
+    // 右下盆栽
+    r(89, 22, 1, 3, C.leaf); r(90, 21, 1, 4, C.leafL); r(91, 23, 1, 2, C.leaf); r(88, 23, 1, 1, C.leafL); r(92, 22, 1, 1, C.leafL);
+    r(88, 25, 5, 1, C.potD); r(89, 26, 3, 3, C.pot); r(89, 28, 3, 1, C.potD);
+    // 點滴架
+    r(80, 6, 1, 22, '#9aa6b5'); r(78, 6, 5, 1, '#9aa6b5'); r(78, 28, 5, 1, '#7b8a9e');
+    r(77, 7, 3, 4, '#ffffff'); r(78, 8, 1, 2, '#bfe0f2'); r(78, 11, 1, 2, '#bfe0f2');
+    // 病床：床頭、床尾、床墊、腳
+    r(47, 14, 2, 15, '#7b8a9e'); r(77, 19, 2, 10, '#7b8a9e');
+    r(49, 22, 28, 2, '#ffffff'); r(49, 24, 28, 1, '#c9d3df');
+    r(51, 25, 1, 3, '#9aa6b5'); r(74, 25, 1, 3, '#9aa6b5'); r(50, 28, 3, 1, '#5b6b7f'); r(73, 28, 3, 1, '#5b6b7f');
+    r(50, 13, 6, 4, '#ffffff'); r(50, 16, 6, 1, '#e9eef4');  // 枕頭
+    svg.append(g);
+    // 呼吸治療師和呼吸器（兩格輪流：揮手、波形移動）
+    const rt = svgEl('g', { transform: 'translate(8 6)' });
+    rt.append(pixFrame(PIX_RT[0], 'f-out', PIX_RT_C), pixFrame(PIX_RT[1], 'f-in', PIX_RT_C));
+    const lid = svgEl('g', { class: 'blink' });
+    RT_EYES.forEach(q => lid.append(svgEl('rect', { x: q[0], y: q[1], width: 1, height: 1, fill: PIX_RT_C.f })));
+    rt.append(lid);
+    svg.append(rt);
+    // 呼吸器管路：從 Y 型接頭往上繞，接到肺寶寶的氣管
+    const tube = svgEl('g', {});
+    [[41, 13, 5, 1], [45, 3, 1, 11], [45, 3, 14, 1], [58, 3, 1, 2]].forEach(t => r(t[0], t[1], t[2], t[3], '#8fd3f2', tube));
+    r(46, 4, 12, 1, '#bfe0f2', tube);
+    svg.append(tube);
+    // 肺寶寶：會呼吸（3.2 秒一輪）、會眨眼
+    const lung = svgEl('g', { transform: 'translate(51 5)', style: '--pix-dur:3.2s' });
+    lung.append(pixFrame(babyFace(PIX_OUT), 'f-out', BABY_COLORS), pixFrame(babyFace(PIX_IN), 'f-in', BABY_COLORS));
+    const llid = svgEl('g', { class: 'lung-blink' });
+    EYES.forEach(x => llid.append(svgEl('rect', { x, y: 7, width: 1, height: 1, fill: PIX_COLORS['#'] })));
+    lung.append(llid);
+    svg.append(lung);
+    // 棉被蓋住肺的下半部
+    const quilt = svgEl('g', {});
+    r(49, 16, 28, 6, '#bfe0f2', quilt); r(49, 16, 28, 1, '#ffffff', quilt); r(49, 19, 28, 1, '#8fd3f2', quilt);
+    svg.append(quilt);
+    // 愛心跟著呼吸上下跳
+    svg.append(svgEl('g', { class: 'f-out' }), svgEl('g', { class: 'f-in' }));
+    svg.lastChild.previousSibling.append(pixHeart(64, 2));
+    svg.lastChild.append(pixHeart(64, 1));
+    return svg;
+  }
   // 按鈕「連線中」的小螢幕：容積控制的壓力－時間波形，一格是一個像素
   // BUSY_P 是每一欄的高度（0 在最上面＝尖峰壓；2 是平台壓；6 是 PEEP 基線），一個週期 16 欄；最下面一排虛線代表 0
   const BUSY_P = [6, 5, 4, 3, 2, 1, 0, 2, 2, 2, 6, 6, 6, 6, 6, 6];
@@ -1636,7 +1693,7 @@ dialog[open]::backdrop { animation: fade-in .2s ease-out both; }
     return svg;
   }
   fill($('l-spin'), babyLung());
-  fill($('brand-mark'), pixArt([PIX_OUT, PIX_IN], PIX_COLORS, 'pix-brand', 3.2));
+  fill($('brand-mark'), bannerScene());
   fill($('h-pix'), rtScene());
 
   // 機型填 Dräger／Evita／V300／V600 畫成 Dräger 風格，填 SERVO 畫成 SERVO 風格；其他機型或沒有數值就照一般欄位列出
