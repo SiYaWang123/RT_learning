@@ -156,7 +156,8 @@ input.secret { -webkit-text-security: disc; }
 .home > .sec-title { margin: 8px 0 -6px; }
 .hello { display: flex; align-items: center; gap: 12px; }
 .hello-t { flex: 1; min-width: 0; }
-.hello-pix .pix-art { width: 102px; height: 72px; }  /* 像素呼吸治療師和呼吸器：揮手、眨眼，螢幕上的波形會跑 */
+.hello-pix { flex: none; display: block; line-height: 0; border-radius: var(--radius); overflow: hidden; background: var(--accent-soft); }
+.hello-pix .pix-art { width: 132px; height: 96px; }  /* 像素呼吸治療師和呼吸器站在小病房裡（和登入頁的肺一樣放在淡藍色圓角方塊）：揮手、眨眼，螢幕波形會跑，愛心會跳 */
 .pix-rt .blink { opacity: 0; animation: pix-blink 4s linear infinite; }
 .hello h2 { margin: 0; font-size: var(--fs-page); line-height: 1.3; letter-spacing: .01em; }
 .hello p { margin: 4px 0 0; font-size: var(--fs-small); color: var(--muted); }
@@ -1176,7 +1177,7 @@ dialog[open]::backdrop { animation: fade-in .2s ease-out both; }
     const list = (Array.isArray(t.history) ? t.history : []).filter(x => x && x.score !== null && x.score !== undefined);
     if (!list.length) return null;
     const best = Math.max.apply(null, list.map(x => Number(x.score) || 0));
-    const md = ms => { if (!ms) return ''; const d = new Date(Number(ms)); return (d.getMonth() + 1) + '/' + d.getDate(); };
+    const md = ms => { if (!ms) return ''; const d = new Date(Number(ms)); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
     return h('section', { class: 'card topic-card', 'aria-labelledby': 't-h-h' },
       h('h3', { id: 't-h-h', text: '歷次成績' }),
       h('ol', { class: 'hist' }, list.slice().sort((a, b) => b.round - a.round).map(x => {
@@ -1563,8 +1564,34 @@ dialog[open]::backdrop { animation: fade-in .2s ease-out both; }
     ['...hhhhhhh....GGGGGGGGGGGGGGGG....', '..hhhhhhhhh...GSSSSSSSSSSSSSSG....', '..hhhhhhhhh...GYSSSSYYYSSSSYYG....', '..hhhhhhhhh...GYSSSSYSYSSSSYSG....', '..hfffffffh...GYSSSSYSYSSSSYSG....', '..hfefffefh...GYYYYYYSYYYYYYSG....', '.fhcmmmmmch...GSSSSSSSSSSSSSSG.AA.', '.fhhmMMMmhh...GGGGGGGGGGGGGGGG..Ay', '.ffh.mmm.hh....GkkkkkkkkkkkoG..yy.', '.r...fff............GKKG......AEI.', '.r.rrfffrr.......GGGGGGGGGG..A.EI.', '.rrrrrnrrrr......GkkkkkkkkG.A..EI.', '..rrrrnrrrr......GkbbbbbbkGA...EI.', '..rrrrwwrrr......GkbwbbwbkG....EI.', '..rrrrwwrrr......GkbwbbwbkG....EI.', '..rrrrrrrrq......GkbIbbEbkG....EI.', '...rrrrrrrf......GkkIkkEkkG....EI.', '...ppppppp.......GKKIKKKEEEEEEE.I.', '...ppppppp........GkIkkkkG......I.', '...ppp.ppp........GkkIIIIIIIIIII..', '...ppp.ppp........GKKKKKKG........', '...ppp.ppp.......GGGGGGGGGG.......', '...ppp.ppp.......G........G.......', '..ssss.ssss.....OO........OO......']];
   const PIX_RT_C = {'A': '#9aa6b5', 'E': '#8fd3f2', 'G': '#7b8a9e', 'I': '#3d9bd6', 'K': '#c9d3df', 'M': '#6fb2dc', 'O': '#5b6b7f', 'S': '#1d3550', 'Y': '#7fe3c4', 'b': '#bfe0f2', 'c': '#f4a7b4', 'e': '#2b1d24', 'f': '#f6d3bb', 'h': '#3a2a33', 'k': '#e9eef4', 'm': '#9fd0ee', 'n': '#e0566f', 'o': '#f5c542', 'p': '#4a1626', 'q': '#6e1a32', 'r': '#8c2340', 's': '#2f2a33', 'w': '#ffffff', 'y': '#ffffff'};
   const RT_EYES = [[4, 5], [8, 5]];  // [x, y]
+  // 首頁小病房的背景：牆、地板、窗戶、盆栽，畫在人物和呼吸器後面（座標和人物同一格，畫面往外多留 5 格）
+  const ROOM_C = { wall: '#e0f2f6', dot: '#d1ebf1', floor: '#c9e5ed', edge: '#b3d9e4', frame: '#9cc7d5', glass: '#f6fcfd', cloud: '#ffffff',
+    pot: '#d98b74', potD: '#c0705a', leaf: '#6fae8c', leafL: '#8fc6a7', heart: '#ee8aa0', heartL: '#f8c3cf' };
+  function roomBack() {
+    const g = svgEl('g', { class: 'room' });
+    const r = (x, y, w, ht, c) => g.append(svgEl('rect', { x, y, width: w, height: ht, fill: ROOM_C[c] }));
+    r(-5, -6, 44, 32, 'wall');
+    [[-2, 8], [12, -3], [30, 1], [36, 9], [-3, 15], [13, 12], [33, -4], [5, -4]].forEach(p => r(p[0], p[1], 1, 1, 'dot'));
+    r(-5, 23, 44, 1, 'edge'); r(-5, 24, 44, 2, 'floor');
+    r(-4, -4, 5, 6, 'frame'); r(-3, -3, 3, 4, 'glass'); r(-3, -1, 2, 1, 'cloud'); r(-2, -2, 1, 1, 'cloud');  // 小窗戶
+    r(35, 15, 1, 3, 'leaf'); r(36, 14, 1, 4, 'leafL'); r(37, 16, 1, 2, 'leaf'); r(34, 16, 1, 1, 'leafL'); r(38, 15, 1, 1, 'leafL');  // 盆栽
+    r(34, 18, 5, 1, 'potD'); r(35, 19, 3, 4, 'pot'); r(35, 22, 3, 1, 'potD');
+    return g;
+  }
+  // 呼吸器上方的小愛心：跟著呼吸的兩格上下跳
+  function pixHeart(x, y) {
+    const g = svgEl('g', {});
+    [[1, 0, 2], [4, 0, 2], [0, 1, 7], [0, 2, 7], [1, 3, 5], [2, 4, 3], [3, 5, 1]].forEach(([dx, dy, w]) =>
+      g.append(svgEl('rect', { x: x + dx, y: y + dy, width: w, height: 1, fill: ROOM_C.heart })));
+    g.append(svgEl('rect', { x: x + 1, y: y + 1, width: 1, height: 1, fill: ROOM_C.heartL }));
+    return g;
+  }
   function rtScene() {
     const svg = pixArt(PIX_RT, PIX_RT_C, 'pix-rt', 1.2);
+    svg.setAttribute('viewBox', '-5 -6 44 32');
+    svg.prepend(roomBack());
+    svg.querySelector('.f-out').append(pixHeart(31, -5));
+    svg.querySelector('.f-in').append(pixHeart(31, -6));
     const lid = svgEl('g', { class: 'blink' });
     RT_EYES.forEach(p => lid.append(svgEl('rect', { x: p[0], y: p[1], width: 1, height: 1, fill: PIX_RT_C.f })));
     svg.append(lid);
